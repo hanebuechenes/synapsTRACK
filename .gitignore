@@ -1,0 +1,6 @@
+build/
+*.wav
+*.ini
+*.cfg
+__pycache__/
+*.pyc

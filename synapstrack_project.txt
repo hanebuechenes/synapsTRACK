@@ -1,0 +1,20 @@
+# SynapsTrack Project State
+bpm=130
+master_gain=0.85
+loops=5
+loop id=loop_deep_perc_64 name="Perc 4x16" len_beats=64 notes=86
+loop id=loop_deep_snare_64 name="Snare 4x16" len_beats=64 notes=32
+loop id=loop_deep_hihats_64 name="Hi-Hats 4x16" len_beats=64 notes=128
+loop id=loop_kick_44 name="4/4 Kick + Arp" len_beats=64 notes=128
+loop id=loop_deep_kick_44 name="Deep Techno 4/4 Kick" len_beats=64 notes=64
+tracks=5
+track idx=0 id=trk_kick name="Deep Kick" gain=0.95 pan=0 mute=0 solo=0 clips=1
+  clip id=kick_clip_1 loop=loop_deep_kick_44 start=0 len=64 offset=0
+track idx=1 id=trk_hihats name="Hi-Hats" gain=0.62 pan=0 mute=0 solo=0 clips=1
+  clip id=trk_hihats_clip_64 loop=loop_deep_hihats_64 start=0 len=64 offset=0
+track idx=2 id=trk_snare name="Snare" gain=0.72 pan=0 mute=0 solo=0 clips=1
+  clip id=trk_snare_clip_64 loop=loop_deep_snare_64 start=0 len=64 offset=0
+track idx=3 id=trk_perc name="Perc" gain=0.65 pan=0 mute=0 solo=0 clips=1
+  clip id=trk_perc_clip_64 loop=loop_deep_perc_64 start=0 len=64 offset=0
+track idx=4 id=trk_1 name="Synth / Drum 2" gain=1 pan=0 mute=0 solo=0 clips=1
+  clip id=clip_1 loop=loop_kick_44 start=0 len=64 offset=0

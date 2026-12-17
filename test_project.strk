@@ -1,0 +1,15 @@
+SYNAPSTRACK_PROJECT 2
+bpm 132
+sample_rate 48000
+master_gain 0.85
+loop kick_44 4 4
+  note 0 0.25 36 118
+  note 1 0.25 36 118
+  note 2 0.25 36 118
+  note 3 0.25 36 118
+track trk_kick synaps_deep_kick 1 0 0 0
+  param gain 0.9
+  param drive 0.3
+  param decay 0.35
+  param pitch 0.35
+  clip clip_k1 kick_44 0 16 0
