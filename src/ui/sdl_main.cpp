@@ -2133,11 +2133,21 @@ int main(int argc, char** argv) {
 
         if (brain_ui.open_window) {
             if (ImGui::Begin("synapsBrain Planner", &brain_ui.open_window)) {
+                static float brain_zoom = 0.85f;
+                const float synaps_prev_font_scale = ImGui::GetIO().FontGlobalScale;
+                ImGui::SetNextItemWidth(110.0f);
+                if (ImGui::SliderFloat("Zoom", &brain_zoom, 0.75f, 1.35f, "%.2f")) {
+                    if (brain_zoom < 0.75f) brain_zoom = 0.75f;
+                }
+                ImGui::SameLine();
+                if (ImGui::SmallButton("12px")) { brain_zoom = 0.75f; }
+                ImGui::GetIO().FontGlobalScale = brain_zoom;
+
                 static const char* kBrainTasks[] = {"generate_variants", "loop", "melody", "structure"};
                 ImGui::InputText("Host", brain_ui.host_buf.data(), brain_ui.host_buf.size());
                 ImGui::SameLine();
-                ImGui::SetNextItemWidth(90.0f);
-                ImGui::InputInt("Port", &brain_ui.port);
+                ImGui::SetNextItemWidth(74.0f);
+                ImGui::InputInt("Port", &brain_ui.port, 0, 0);
 
                 ImGui::SetNextItemWidth(180.0f);
                 ImGui::Combo("Task", &brain_ui.task_idx, kBrainTasks, 4);
@@ -2148,11 +2158,11 @@ int main(int argc, char** argv) {
                     brain_ui.seed = static_cast<int64_t>(seed_i);
                 }
 
-                ImGui::SetNextItemWidth(80.0f);
-                ImGui::InputInt("Varianten", &brain_ui.variants);
+                ImGui::SetNextItemWidth(64.0f);
+                ImGui::InputInt("Varianten", &brain_ui.variants, 0, 0);
                 ImGui::SameLine();
-                ImGui::SetNextItemWidth(80.0f);
-                ImGui::InputInt("Bars", &brain_ui.bars);
+                ImGui::SetNextItemWidth(64.0f);
+                ImGui::InputInt("Bars", &brain_ui.bars, 0, 0);
 
                 ImGui::SetNextItemWidth(80.0f);
                 ImGui::InputText("Key", brain_ui.key_buf.data(), brain_ui.key_buf.size());
