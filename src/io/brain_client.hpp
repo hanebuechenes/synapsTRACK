@@ -58,6 +58,14 @@ struct BrainCandidate {
     std::vector<AutomationLane> automation_lanes;
 };
 
+struct BrainParamHint {
+    std::string role;
+    std::string module_name;
+    std::string param_id;
+    double delta_ewma = 0.0;
+    int samples = 0;
+};
+
 struct BrainPlanResponse {
     bool ok = false;
     int http_status = 0;
@@ -66,6 +74,8 @@ struct BrainPlanResponse {
     std::string decision_id;
     std::string error_code;
     std::string error_message;
+    bool preserve_module_preset = true;
+    std::vector<BrainParamHint> param_hints;
     std::vector<BrainSectionPlan> structure_plan;
     std::vector<BrainCandidate> candidates;
 };

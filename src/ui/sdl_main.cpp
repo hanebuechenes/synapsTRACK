@@ -2064,7 +2064,9 @@ int main(int argc, char** argv) {
                 brain_ui.selected_candidate = 0;
                 if (brain_ui.last_resp.ok) {
                     brain_ui.status_line = "OK: " + std::to_string(brain_ui.last_resp.candidates.size()) +
-                                           " Kandidaten (seed=" + std::to_string(brain_ui.last_resp.seed_used) + ")";
+                                           " Kandidaten | hints=" + std::to_string(brain_ui.last_resp.param_hints.size()) +
+                                           " | preset_guard=" + (brain_ui.last_resp.preserve_module_preset ? "ON" : "OFF") +
+                                           " (seed=" + std::to_string(brain_ui.last_resp.seed_used) + ")";
                 } else {
                     brain_ui.status_line = "Fehler [" + brain_ui.last_resp.error_code + "]: " +
                                            brain_ui.last_resp.error_message;

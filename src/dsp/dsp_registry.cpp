@@ -5,6 +5,9 @@
 #include <cmath>
 #include <filesystem>
 #include <iostream>
+#include <fstream>
+#include <regex>
+#include <unordered_set>
 #include <utility>
 
 namespace {
@@ -121,6 +124,37 @@ std::string derive_type_id_from_so_path(const std::filesystem::path& p) {
 
 } // namespace
 
+
+namespace {
+std::unordered_set<std::string> load_quarantined_modules() {
+    std::unordered_set<std::string> blocked;
+    const char* candidates[] = {
+        "/opt/synapsTRACK/config/quarantined_modules.json",
+        "config/quarantined_modules.json"
+    };
+    for (const char* path : candidates) {
+        std::ifstream ifs(path);
+        if (!ifs.is_open()) continue;
+        const std::string content((std::istreambuf_iterator<char>(ifs)),
+                                    std::istreambuf_iterator<char>());
+        std::regex item_re(R"re("([a-zA-Z0-9_\-]+)")re");
+        for (std::sregex_iterator it(content.begin(), content.end(), item_re), end; it != end; ++it) {
+            const std::string tok = (*it)[1].str();
+            if (tok != "quarantined_modules" && tok != "count") {
+                blocked.insert(tok);
+            }
+        }
+        break;
+    }
+    return blocked;
+}
+
+bool is_module_quarantined(const std::string& type_id) {
+    static const std::unordered_set<std::string> blocked = load_quarantined_modules();
+    return blocked.find(type_id) != blocked.end();
+}
+} // namespace
+
 DspRegistry::DspRegistry() {
     register_module("test_tone", []() { return std::make_unique<TestToneModule>(); });
     register_module("synaps_deep_kick", []() { return std::make_unique<SynapsDspAdapter>("synaps_deep_kick"); });
@@ -140,6 +174,10 @@ bool DspRegistry::register_shared_library(const std::string& type_id,
                                           std::string* out_error) {
     if (type_id.empty()) {
         if (out_error) *out_error = "type_id darf nicht leer sein";
+        return false;
+    }
+    if (is_module_quarantined(type_id)) {
+        if (out_error) *out_error = "Modul ist in quarantined_modules.json gesperrt: " + type_id;
         return false;
     }
 

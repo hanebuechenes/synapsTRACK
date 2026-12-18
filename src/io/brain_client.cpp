@@ -403,6 +403,41 @@ BrainPlanResponse BrainClient::parse_response_json(const std::string& json_text,
                         if (!cur.consume(',')) break;
                     }
                 }
+            } else if (key == "preserve_module_preset") {
+                bool b = true;
+                if (cur.parse_bool(b)) resp.preserve_module_preset = b;
+                else cur.skip_value();
+            } else if (key == "param_hints" && cur.peek() == '[') {
+                cur.consume('[');
+                if (!cur.consume(']')) {
+                    while (true) {
+                        if (cur.peek() == '{') {
+                            cur.consume('{');
+                            BrainParamHint hint;
+                            if (!cur.consume('}')) {
+                                while (true) {
+                                    std::string hk;
+                                    if (!cur.parse_string(hk)) break;
+                                    cur.consume(':');
+                                    double hd = 0.0;
+                                    if (hk == "role") cur.parse_string(hint.role);
+                                    else if (hk == "module_name") cur.parse_string(hint.module_name);
+                                    else if (hk == "param_id") cur.parse_string(hint.param_id);
+                                    else if (hk == "delta_ewma" && cur.parse_number(hd)) hint.delta_ewma = hd;
+                                    else if (hk == "samples" && cur.parse_number(hd)) hint.samples = static_cast<int>(hd);
+                                    else cur.skip_value();
+                                    if (cur.consume('}')) break;
+                                    if (!cur.consume(',')) break;
+                                }
+                            }
+                            resp.param_hints.push_back(std::move(hint));
+                        } else {
+                            cur.skip_value();
+                        }
+                        if (cur.consume(']')) break;
+                        if (!cur.consume(',')) break;
+                    }
+                }
             } else if (key == "structure_plan" && cur.peek() == '[') {
                 cur.consume('[');
                 if (!cur.consume(']')) {
