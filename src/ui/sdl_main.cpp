@@ -2132,9 +2132,9 @@ int main(int argc, char** argv) {
         }
 
         if (brain_ui.open_window) {
+            const float synaps_prev_font_scale = ImGui::GetIO().FontGlobalScale;
             if (ImGui::Begin("synapsBrain Planner", &brain_ui.open_window)) {
                 static float brain_zoom = 0.85f;
-                const float synaps_prev_font_scale = ImGui::GetIO().FontGlobalScale;
                 ImGui::SetNextItemWidth(110.0f);
                 if (ImGui::SliderFloat("Zoom", &brain_zoom, 0.75f, 1.35f, "%.2f")) {
                     if (brain_zoom < 0.75f) brain_zoom = 0.75f;
@@ -2280,8 +2280,9 @@ int main(int argc, char** argv) {
                     }
                 }
             }
-            ImGui::GetIO().FontGlobalScale = synaps_prev_font_scale;
             ImGui::End();
+            ImGui::GetIO().FontGlobalScale = synaps_prev_font_scale;
+
         }
 
         // Tastenkuerzel 'S': Gewaehlten (oder am Playhead liegenden) Clip am Playhead teilen
