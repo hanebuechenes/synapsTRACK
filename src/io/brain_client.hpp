@@ -86,3 +86,10 @@ public:
     static BrainPlanResponse parse_response_json(const std::string& json_text, int http_status = 200);
     BrainPlanResponse request_plan(const BrainPlanRequest& req) const;
 };
+
+bool append_param_delta_outbox(const std::string& take_id,
+                               const std::string& role,
+                               const std::string& module_name,
+                               const std::string& param_id,
+                               double delta,
+                               const std::string& outbox_path = "/opt/synapsTRACK/data/outbox.jsonl");

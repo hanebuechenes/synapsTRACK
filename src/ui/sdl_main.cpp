@@ -712,19 +712,39 @@ double snap_beat_value(double val, int snap_mode) {
     return std::round(val / step) * step;
 }
 
-void draw_module_param_sliders(DspModule* mod, AudioEngineState& audio_state) {
+void draw_module_param_sliders(DspModule* mod,
+                               AudioEngineState& audio_state,
+                               const std::string& module_name = {},
+                               const std::string& role = "unknown",
+                               const std::string& take_id = "take_live") {
     if (!mod) return;
     const auto params = mod->get_all_params();
     if (params.empty()) {
         ImGui::TextDisabled("Keine Parameter (get_all_params leer)");
         return;
     }
+    static std::unordered_map<std::string, float> drag_start_vals;
+    const std::string eff_module = module_name.empty() ? mod->type_id() : module_name;
     std::map<std::string, float> sorted_params(params.begin(), params.end());
     for (auto& kv : sorted_params) {
-        float val = kv.second;
+        const float old_val = kv.second;
+        float val = old_val;
+        const std::string key = reinterpret_cast<uintptr_t>(mod) ? (std::to_string(reinterpret_cast<uintptr_t>(mod)) + ":" + kv.first) : kv.first;
         if (ImGui::SliderFloat(kv.first.c_str(), &val, 0.0f, 1.0f, "%.3f")) {
             std::lock_guard<std::mutex> lock(audio_state.mtx);
             mod->set_param(kv.first, val);
+        }
+        if (ImGui::IsItemActivated()) {
+            drag_start_vals[key] = old_val;
+        }
+        if (ImGui::IsItemDeactivatedAfterEdit()) {
+            auto it = drag_start_vals.find(key);
+            const float base = (it != drag_start_vals.end()) ? it->second : old_val;
+            const double delta = static_cast<double>(val - base);
+            if (std::abs(delta) > 1e-6) {
+                append_param_delta_outbox(take_id, role, eff_module, kv.first, delta);
+            }
+            if (it != drag_start_vals.end()) drag_start_vals.erase(it);
         }
     }
 }
@@ -2537,8 +2557,13 @@ int main(int argc, char** argv) {
                                 std::lock_guard<std::mutex> lock(audio_state.mtx);
                                 const auto existing = mod->get_all_params();
                                 for (const auto& kv : chosen.params) {
-                                    if (existing.find(kv.first) != existing.end()) {
+                                    const auto it = existing.find(kv.first);
+                                    if (it != existing.end()) {
+                                        const double delta = static_cast<double>(kv.second - it->second);
                                         mod->set_param(kv.first, kv.second);
+                                        if (std::abs(delta) > 1e-6) {
+                                            append_param_delta_outbox("take_preset", "synth", cur_mtype, kv.first, delta);
+                                        }
                                         ++applied_cnt;
                                     }
                                 }
@@ -2549,7 +2574,7 @@ int main(int argc, char** argv) {
                             ImGui::TextDisabled("(keine Modul-Presets fuer %s gefunden)", cur_mtype.c_str());
                         }
                     }
-                    draw_module_param_sliders(mod, audio_state);
+                    draw_module_param_sliders(mod, audio_state, cur_mtype, "synth", "take_live");
                 }
 
                 ImGui::Separator();
@@ -2605,7 +2630,7 @@ int main(int argc, char** argv) {
                         }
                         if (slot.module) {
                             ImGui::Text("Modul: %s", slot.module->type_id().c_str());
-                            draw_module_param_sliders(slot.module.get(), audio_state);
+                            draw_module_param_sliders(slot.module.get(), audio_state, slot.module->type_id(), "fx", "take_live");
                         }
                     }
                     ImGui::PopID();

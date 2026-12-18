@@ -644,3 +644,37 @@ BrainPlanResponse BrainClient::request_plan(const BrainPlanRequest& req) const {
     }
     return parse_response_json(raw_body, http_status);
 }
+
+#include <atomic>
+#include <chrono>
+#include <filesystem>
+#include <fstream>
+
+bool append_param_delta_outbox(const std::string& take_id,
+                               const std::string& role,
+                               const std::string& module_name,
+                               const std::string& param_id,
+                               double delta,
+                               const std::string& outbox_path) {
+    if (module_name.empty() || param_id.empty()) return false;
+    static std::atomic<uint64_t> seq{0};
+    const auto now_sec = std::chrono::duration_cast<std::chrono::seconds>(
+        std::chrono::system_clock::now().time_since_epoch()).count();
+    const uint64_t n = seq.fetch_add(1, std::memory_order_relaxed) + 1;
+    std::error_code ec;
+    const std::filesystem::path p(outbox_path);
+    if (p.has_parent_path()) std::filesystem::create_directories(p.parent_path(), ec);
+    std::ofstream out(p, std::ios::app);
+    if (!out.is_open()) return false;
+    out << "{"
+        << "\"event_id\":\"trk_pdelta_" << now_sec << "_" << n << "\","
+        << "\"event_type\":\"param_delta\","
+        << "\"take_id\":\"" << json_escape(take_id.empty() ? "take_live" : take_id) << "\","
+        << "\"source\":\"synapsTRACK\","
+        << "\"module_name\":\"" << json_escape(module_name) << "\","
+        << "\"context\":{\"role\":\"" << json_escape(role.empty() ? "unknown" : role) << "\"},"
+        << "\"payload\":{\"param_id\":\"" << json_escape(param_id) << "\",\"delta\":" << delta << "},"
+        << "\"ts\":" << now_sec
+        << "}\n";
+    return static_cast<bool>(out);
+}
