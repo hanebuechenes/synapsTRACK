@@ -4,3 +4,7 @@ build/
 *.cfg
 __pycache__/
 *.pyc
+config/
+data/
+telemetry/
+test_wave123.strk
