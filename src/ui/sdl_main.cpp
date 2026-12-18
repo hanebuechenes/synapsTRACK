@@ -2132,7 +2132,6 @@ int main(int argc, char** argv) {
         }
 
         if (brain_ui.open_window) {
-            const float synaps_prev_font_scale = ImGui::GetIO().FontGlobalScale;
             if (ImGui::Begin("synapsBrain Planner", &brain_ui.open_window)) {
                 static float brain_zoom = 0.85f;
                 ImGui::SetNextItemWidth(110.0f);
@@ -2141,7 +2140,6 @@ int main(int argc, char** argv) {
                 }
                 ImGui::SameLine();
                 if (ImGui::SmallButton("12px")) { brain_zoom = 0.75f; }
-                ImGui::GetIO().FontGlobalScale = brain_zoom;
 
                 static const char* kBrainTasks[] = {"generate_variants", "loop", "melody", "structure"};
                 ImGui::InputText("Host", brain_ui.host_buf.data(), brain_ui.host_buf.size());
@@ -2281,7 +2279,6 @@ int main(int argc, char** argv) {
                 }
             }
             ImGui::End();
-            ImGui::GetIO().FontGlobalScale = synaps_prev_font_scale;
 
         }
 
