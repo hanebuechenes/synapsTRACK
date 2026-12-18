@@ -1537,7 +1537,8 @@ int main(int argc, char** argv) {
             ImGui::SetNextWindowPos(locked_arr_pos, ImGuiCond_Always);
         }
         const ImGuiWindowFlags arr_flags =
-            clip_manip_active ? ImGuiWindowFlags_NoMove : ImGuiWindowFlags_None;
+            ImGuiWindowFlags_HorizontalScrollbar |
+            (clip_manip_active ? ImGuiWindowFlags_NoMove : ImGuiWindowFlags_None);
         if (ImGui::Begin("Arrangement", nullptr, arr_flags)) {
             if (follow_cursor_on_play && audio_state.playing) {
                 const double play_b = audio_state.playhead_beat;
@@ -1547,6 +1548,42 @@ int main(int argc, char** argv) {
             if (arr_scroll_x_request >= 0.0f) {
                 ImGui::SetScrollX(arr_scroll_x_request);
                 arr_scroll_x_request = -1.0f;
+            }
+            if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && !ImGui::IsAnyItemActive()) {
+                const ImGuiIO& io_now = ImGui::GetIO();
+                if (std::fabs(io_now.MouseWheel) > 0.0f) {
+                    const float factor = (io_now.MouseWheel > 0.0f) ? 1.15f : (1.0f / 1.15f);
+                    const float old_px = px_per_beat;
+                    const float new_px = std::clamp(old_px * factor, 24.0f, 220.0f);
+                    if (std::fabs(new_px - old_px) > 0.01f) {
+                        const float cur_sx = ImGui::GetScrollX();
+                        const float mouse_rel = std::max(0.0f, io_now.MousePos.x - ImGui::GetWindowPos().x + cur_sx - 260.0f);
+                        const float beat_at_mouse = mouse_rel / std::max(1.0f, old_px);
+                        px_per_beat = new_px;
+                        ImGui::SetScrollX(std::max(0.0f, beat_at_mouse * new_px - (io_now.MousePos.x - ImGui::GetWindowPos().x - 260.0f)));
+                    }
+                }
+                if (std::fabs(io_now.MouseWheelH) > 0.0f) {
+                    ImGui::SetScrollX(std::max(0.0f, ImGui::GetScrollX() - io_now.MouseWheelH * 80.0f));
+                }
+            }
+            if (ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) && !ImGui::IsAnyItemActive()) {
+                const ImGuiIO& io_now = ImGui::GetIO();
+                if (std::fabs(io_now.MouseWheel) > 0.0f) {
+                    const float factor = (io_now.MouseWheel > 0.0f) ? 1.15f : (1.0f / 1.15f);
+                    const float old_px = px_per_beat;
+                    const float new_px = std::clamp(old_px * factor, 24.0f, 220.0f);
+                    if (std::fabs(new_px - old_px) > 0.01f) {
+                        const float cur_sx = ImGui::GetScrollX();
+                        const float mouse_rel = std::max(0.0f, io_now.MousePos.x - ImGui::GetWindowPos().x + cur_sx - 260.0f);
+                        const float beat_at_mouse = mouse_rel / std::max(1.0f, old_px);
+                        px_per_beat = new_px;
+                        ImGui::SetScrollX(std::max(0.0f, beat_at_mouse * new_px - (io_now.MousePos.x - ImGui::GetWindowPos().x - 260.0f)));
+                    }
+                }
+                if (std::fabs(io_now.MouseWheelH) > 0.0f) {
+                    ImGui::SetScrollX(std::max(0.0f, ImGui::GetScrollX() - io_now.MouseWheelH * 80.0f));
+                }
             }
 
             // Beat- & Takt-Lineal oben ueber den Spur-Lanes (Klick setzt Playhead)
@@ -2056,9 +2093,9 @@ int main(int argc, char** argv) {
                     ImGui::EndPopup();
                 }
 
-                // Cursor und Platzhalter fuer die Lane setzen, damit das Layout weiterfluesst
+                // Cursor und Platzhalter fuer die Lane setzen, damit Horizontal-Scroll die volle Spurbreite kennt
                 ImGui::SetCursorScreenPos(ImVec2(lane_pos.x, lane_pos.y + lane_h));
-                ImGui::Dummy(ImVec2(0.0f, 0.0f));
+                ImGui::Dummy(ImVec2(lane_w, 0.0f));
 
                 const float ph_x = lane_pos.x + static_cast<float>(playhead_snap) * px_per_beat;
                 dl->AddLine(ImVec2(ph_x, lane_pos.y),
