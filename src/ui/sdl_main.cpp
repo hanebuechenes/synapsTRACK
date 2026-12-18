@@ -2574,7 +2574,7 @@ int main(int argc, char** argv) {
                             ImGui::TextDisabled("(keine Modul-Presets fuer %s gefunden)", cur_mtype.c_str());
                         }
                     }
-                    draw_module_param_sliders(mod, audio_state, cur_mtype, "synth", "take_live");
+                    draw_module_param_sliders(mod, audio_state, mod->type_id(), "synth", "take_live");
                 }
 
                 ImGui::Separator();
