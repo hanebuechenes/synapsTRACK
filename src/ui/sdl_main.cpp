@@ -2280,6 +2280,7 @@ int main(int argc, char** argv) {
                     }
                 }
             }
+            ImGui::GetIO().FontGlobalScale = synaps_prev_font_scale;
             ImGui::End();
         }
 
