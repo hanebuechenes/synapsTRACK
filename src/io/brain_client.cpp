@@ -384,6 +384,7 @@ BrainPlanResponse BrainClient::parse_response_json(const std::string& json_text,
                         if (!cur.parse_string(mk)) break;
                         cur.consume(':');
                         if (mk == "decision_id") cur.parse_string(resp.decision_id);
+                        else if (mk == "preserve_module_preset") { bool b = true; if (cur.parse_bool(b)) resp.preserve_module_preset = b; else cur.skip_value(); }
                         else cur.skip_value();
                         if (cur.consume('}')) break;
                         if (!cur.consume(',')) break;
