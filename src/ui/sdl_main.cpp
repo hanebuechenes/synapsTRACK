@@ -42,6 +42,9 @@ struct AudioEngineState {
     Mixer* mixer = nullptr;
     bool playing = false;
     double playhead_beat = 0.0;
+    bool loop_enabled = false;
+    double loop_start_beat = 0.0;
+    double loop_end_beat = 16.0;
     double total_beats = 8.0;
     double sample_rate = 48000.0;
     std::size_t sample_cursor = 0;
@@ -1352,7 +1355,12 @@ int main(int argc, char** argv) {
             audio_state.total_beats = total_beats;
             if (!audio_ready && audio_state.playing) {
                 audio_state.playhead_beat += (dt_sec * bpm_val) / 60.0;
-                if (audio_state.playhead_beat >= total_beats) {
+                if (audio_state.loop_enabled && audio_state.loop_end_beat > audio_state.loop_start_beat + 1e-6) {
+                    if (audio_state.playhead_beat >= audio_state.loop_end_beat) {
+                        audio_state.playhead_beat = audio_state.loop_start_beat;
+                        mixer.reset(audio_state.playhead_beat);
+                    }
+                } else if (audio_state.playhead_beat >= total_beats) {
                     audio_state.playhead_beat = 0.0;
                 }
             }
@@ -1437,7 +1445,21 @@ int main(int argc, char** argv) {
                 mixer.reset(audio_state.playhead_beat);
             }
 
-            ImGui::SliderFloat("Zoom (px/Beat)", &px_per_beat, 24.0f, 220.0f, "%.0f");
+            ImGui::SliderFloat("Zoom (px/Beat)", &px_per_beat, 12.0f, 220.0f, "%.0f");
+            ImGui::SameLine();
+            ImGui::Checkbox("Loop", &audio_state.loop_enabled);
+            ImGui::SameLine();
+            float lp_a = static_cast<float>(audio_state.loop_start_beat);
+            float lp_b = static_cast<float>(audio_state.loop_end_beat);
+            ImGui::SetNextItemWidth(85.0f);
+            if (ImGui::DragFloat("A", &lp_a, 0.25f, 0.0f, static_cast<float>(total_beats), "%.1f")) {
+                audio_state.loop_start_beat = std::max(0.0, static_cast<double>(lp_a));
+            }
+            ImGui::SameLine();
+            ImGui::SetNextItemWidth(85.0f);
+            if (ImGui::DragFloat("B", &lp_b, 0.25f, 0.0f, static_cast<float>(total_beats), "%.1f")) {
+                audio_state.loop_end_beat = std::max(audio_state.loop_start_beat + 0.25, static_cast<double>(lp_b));
+            }
                 ImGui::Checkbox("Folge Cursor bei Play", &follow_cursor_on_play);
             static const char* kSnapModes[] = {
                 "1/1 Beat",
@@ -1574,7 +1596,7 @@ int main(int argc, char** argv) {
                 if (std::fabs(io_now.MouseWheel) > 0.0f) {
                     const float factor = (io_now.MouseWheel > 0.0f) ? 1.15f : (1.0f / 1.15f);
                     const float old_px = px_per_beat;
-                    const float new_px = std::clamp(old_px * factor, 24.0f, 220.0f);
+                    const float new_px = std::clamp(old_px * factor, 12.0f, 220.0f);
                     if (std::fabs(new_px - old_px) > 0.01f) {
                         const float cur_sx = ImGui::GetScrollX();
                         const float mouse_rel = std::max(0.0f, io_now.MousePos.x - ImGui::GetWindowPos().x + cur_sx - 260.0f);
@@ -1592,7 +1614,7 @@ int main(int argc, char** argv) {
                 if (std::fabs(io_now.MouseWheel) > 0.0f) {
                     const float factor = (io_now.MouseWheel > 0.0f) ? 1.15f : (1.0f / 1.15f);
                     const float old_px = px_per_beat;
-                    const float new_px = std::clamp(old_px * factor, 24.0f, 220.0f);
+                    const float new_px = std::clamp(old_px * factor, 12.0f, 220.0f);
                     if (std::fabs(new_px - old_px) > 0.01f) {
                         const float cur_sx = ImGui::GetScrollX();
                         const float mouse_rel = std::max(0.0f, io_now.MousePos.x - ImGui::GetWindowPos().x + cur_sx - 260.0f);
@@ -2282,6 +2304,7 @@ int main(int argc, char** argv) {
                         const std::string new_trk_id = "brain_trk_" + std::to_string(trk_num);
                         const std::string new_trk_name = "Brain #" + std::to_string(trk_num) + " (" + chosen.candidate_id + ")";
                         Track& new_trk = mixer.add_track(new_trk_id, new_trk_name);
+                        std::fprintf(stderr, "[brain-import] id=%s sug_mod=%s preset=%s\n", chosen.candidate_id.c_str(), chosen.suggested_module.c_str(), chosen.suggested_preset.c_str());
 
                         std::unique_ptr<DspModule> new_mod;
                         if (!chosen.suggested_module.empty()) {
