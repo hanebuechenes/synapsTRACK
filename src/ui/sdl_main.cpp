@@ -2263,7 +2263,7 @@ int main(int argc, char** argv) {
                         const std::string new_trk_name = "Brain #" + std::to_string(trk_num) + " (" + chosen.candidate_id + ")";
                         Track& new_trk = mixer.add_track(new_trk_id, new_trk_name);
 
-                        std::unique_ptr<SoundModule> new_mod;
+                        std::unique_ptr<DspModule> new_mod;
                         if (!chosen.suggested_module.empty()) {
                             new_mod = create_synth_or_fallback(
                                 synth_types,
