@@ -2263,9 +2263,16 @@ int main(int argc, char** argv) {
                         const std::string new_trk_name = "Brain #" + std::to_string(trk_num) + " (" + chosen.candidate_id + ")";
                         Track& new_trk = mixer.add_track(new_trk_id, new_trk_name);
 
+                        std::vector<std::string> mod_prefs;
+                        if (!chosen.suggested_module.empty()) {
+                            mod_prefs.push_back(chosen.suggested_module);
+                        }
+                        for (const char* fb : {"spacedrone", "resonator", "cymatics", "pulsar", "planetensynth"}) {
+                            mod_prefs.emplace_back(fb);
+                        }
                         auto new_mod = create_synth_or_fallback(
                             synth_types,
-                            {"spacedrone", "resonator", "cymatics", "pulsar", "planetensynth"},
+                            mod_prefs,
                             false);
                         if (new_mod) {
                             tune_module_for_role(new_mod.get(), false);

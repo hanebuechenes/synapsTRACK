@@ -57,6 +57,9 @@ struct BrainCandidate {
     double score = 0.0;
     int64_t seed = 0;
     std::string summary;
+    std::string suggested_module;
+    std::string suggested_preset;
+    std::string dsp_match_source;
     MidiLoop loop;
     std::vector<AutomationLane> automation_lanes;
 };

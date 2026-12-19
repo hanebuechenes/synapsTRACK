@@ -499,6 +499,12 @@ BrainPlanResponse BrainClient::parse_response_json(const std::string& json_text,
                                         cand.seed = static_cast<int64_t>(d);
                                     } else if (ck == "summary") {
                                         cur.parse_string(cand.summary);
+                                    } else if (ck == "suggested_module") {
+                                        cur.parse_string(cand.suggested_module);
+                                    } else if (ck == "suggested_preset") {
+                                        cur.parse_string(cand.suggested_preset);
+                                    } else if (ck == "dsp_match_source") {
+                                        cur.parse_string(cand.dsp_match_source);
                                     } else if (ck == "pattern" && cur.peek() == '{') {
                                         cur.consume('{');
                                         if (!cur.consume('}')) {
