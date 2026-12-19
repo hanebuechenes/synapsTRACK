@@ -2133,14 +2133,6 @@ int main(int argc, char** argv) {
 
         if (brain_ui.open_window) {
             if (ImGui::Begin("synapsBrain Planner", &brain_ui.open_window)) {
-                static float brain_zoom = 0.85f;
-                ImGui::SetNextItemWidth(110.0f);
-                if (ImGui::SliderFloat("Zoom", &brain_zoom, 0.75f, 1.35f, "%.2f")) {
-                    if (brain_zoom < 0.75f) brain_zoom = 0.75f;
-                }
-                ImGui::SameLine();
-                if (ImGui::SmallButton("12px")) { brain_zoom = 0.75f; }
-
                 static const char* kBrainTasks[] = {"generate_variants", "loop", "melody", "structure"};
                 ImGui::InputText("Host", brain_ui.host_buf.data(), brain_ui.host_buf.size());
                 ImGui::SameLine();
@@ -2162,11 +2154,29 @@ int main(int argc, char** argv) {
                 ImGui::SetNextItemWidth(64.0f);
                 ImGui::InputInt("Bars", &brain_ui.bars, 0, 0);
 
+                static const char* kBrainKeys[] = {
+                    "C", "C#", "Db", "D", "D#", "Eb", "E", "F", "F#", "Gb", "G", "G#", "Ab", "A", "A#", "Bb", "B"
+                };
+                static const char* kBrainScales[] = {
+                    "minor", "major", "dorian", "phrygian", "lydian", "mixolydian", "locrian", "harmonic_minor", "melodic_minor"
+                };
+                int key_idx = 0;
+                for (int i = 0; i < (int)(sizeof(kBrainKeys) / sizeof(kBrainKeys[0])); ++i) {
+                    if (std::string(brain_ui.key_buf.data()) == kBrainKeys[i]) { key_idx = i; break; }
+                }
                 ImGui::SetNextItemWidth(80.0f);
-                ImGui::InputText("Key", brain_ui.key_buf.data(), brain_ui.key_buf.size());
+                if (ImGui::Combo("Key", &key_idx, kBrainKeys, (int)(sizeof(kBrainKeys) / sizeof(kBrainKeys[0])))) {
+                    std::snprintf(brain_ui.key_buf.data(), brain_ui.key_buf.size(), "%s", kBrainKeys[key_idx]);
+                }
                 ImGui::SameLine();
-                ImGui::SetNextItemWidth(110.0f);
-                ImGui::InputText("Scale", brain_ui.scale_buf.data(), brain_ui.scale_buf.size());
+                int scale_idx = 0;
+                for (int i = 0; i < (int)(sizeof(kBrainScales) / sizeof(kBrainScales[0])); ++i) {
+                    if (std::string(brain_ui.scale_buf.data()) == kBrainScales[i]) { scale_idx = i; break; }
+                }
+                ImGui::SetNextItemWidth(130.0f);
+                if (ImGui::Combo("Scale", &scale_idx, kBrainScales, (int)(sizeof(kBrainScales) / sizeof(kBrainScales[0])))) {
+                    std::snprintf(brain_ui.scale_buf.data(), brain_ui.scale_buf.size(), "%s", kBrainScales[scale_idx]);
+                }
 
                 const bool busy = brain_ui.in_flight.load();
                 if (busy) {
