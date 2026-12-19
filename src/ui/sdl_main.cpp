@@ -2177,6 +2177,17 @@ int main(int argc, char** argv) {
                 if (ImGui::Combo("Scale", &scale_idx, kBrainScales, (int)(sizeof(kBrainScales) / sizeof(kBrainScales[0])))) {
                     std::snprintf(brain_ui.scale_buf.data(), brain_ui.scale_buf.size(), "%s", kBrainScales[scale_idx]);
                 }
+                static const char* kBrainStyles[] = {
+                    "hypnotic_techno", "dub_techno", "deep_techno", "minimal_techno", "industrial_techno", "chaotic", "kinetic"
+                };
+                static int brain_style_idx = 0;
+                static const char* kBrainSources[] = {"live", "bundles", "dub64"};
+                static int brain_source_idx = 0;
+                ImGui::SetNextItemWidth(160.0f);
+                ImGui::Combo("Style", &brain_style_idx, kBrainStyles, 7);
+                ImGui::SameLine();
+                ImGui::SetNextItemWidth(110.0f);
+                ImGui::Combo("Source", &brain_source_idx, kBrainSources, 3);
 
                 const bool busy = brain_ui.in_flight.load();
                 if (busy) {
@@ -2193,6 +2204,8 @@ int main(int argc, char** argv) {
                     req.bars = std::max(1, brain_ui.bars);
                     req.key = brain_ui.key_buf.data();
                     req.scale = brain_ui.scale_buf.data();
+                    req.style = kBrainStyles[std::clamp(brain_style_idx, 0, 6)];
+                    req.manifest_source = kBrainSources[std::clamp(brain_source_idx, 0, 2)];
                     {
                         std::lock_guard<std::mutex> lock(audio_state.mtx);
                         req.bpm = (mixer.bpm() > 1.0) ? mixer.bpm() : 130.0;

@@ -311,7 +311,10 @@ std::string BrainClient::build_request_json(const BrainPlanRequest& req) {
         << q << "time_signature" << q << ":[" << std::max(1, req.beats_per_bar) << ",4],"
         << q << "key" << q << ":" << q << json_escape(req.key) << q << ","
         << q << "scale" << q << ":" << q << json_escape(req.scale) << q << ","
-        << q << "goal_profile" << q << ":" << q << json_escape(req.goal_profile) << q
+        << q << "goal_profile" << q << ":" << q << json_escape(req.goal_profile) << q << ","
+        << q << "style" << q << ":" << q << json_escape(req.style) << q << ","
+        << q << "manifest_source" << q << ":" << q << json_escape(req.manifest_source) << q << ","
+        << q << "bundle_id" << q << ":" << q << json_escape(req.bundle_id) << q
         << "},"
         << q << "target" << q << ":{"
         << q << "section_id" << q << ":" << q << json_escape(req.section_id) << q << ","

@@ -30,6 +30,9 @@ struct BrainPlanRequest {
     std::string key = "F";
     std::string scale = "minor";
     std::string goal_profile = "balanced";
+    std::string style = "hypnotic_techno";
+    std::string manifest_source = "live"; // "live" | "bundles" | "dub64"
+    std::string bundle_id;
 
     std::string section_id = "sec_groove_a";
     std::string section_role = "main_groove";
