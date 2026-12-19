@@ -660,7 +660,27 @@ void draw_clip_notes_imgui(ImDrawList* draw_list,
                           const TimelineClip& clip,
                           const MidiLoop& loop,
                           float px_per_beat) {
-    if (loop.notes.empty()) return;
+    if (loop.notes.empty()) {
+        if (clip.length_beats <= 0.0 || px_per_beat <= 0.0f) return;
+        draw_list->PushClipRect(clip_min, clip_max, true);
+        const float mid_y = 0.5f * (clip_min.y + clip_max.y);
+        const float tick_h = std::clamp((clip_max.y - clip_min.y) * 0.35f, 4.0f, 14.0f);
+        const double beat_step = 1.0;
+        const double start_beat = std::floor(clip.loop_offset_beats / beat_step) * beat_step;
+        for (double b = start_beat; b < clip.loop_offset_beats + clip.length_beats; b += beat_step) {
+            const float rel = static_cast<float>(b - clip.loop_offset_beats);
+            if (rel < 0.0f) continue;
+            const float x = clip_min.x + rel * px_per_beat;
+            const bool is_bar = (static_cast<long long>(std::llround(b)) % 4) == 0;
+            draw_list->AddRectFilled(
+                ImVec2(x, mid_y - tick_h * 0.5f),
+                ImVec2(x + (is_bar ? 4.0f : 2.5f), mid_y + tick_h * 0.5f),
+                is_bar ? IM_COL32(120, 210, 255, 220) : IM_COL32(120, 210, 255, 130),
+                1.0f);
+        }
+        draw_list->PopClipRect();
+        return;
+    }
 
     uint8_t min_note = 127;
     uint8_t max_note = 0;
@@ -2278,6 +2298,22 @@ int main(int argc, char** argv) {
                         }
                         if (new_mod) {
                             tune_module_for_role(new_mod.get(), false);
+                            if (!chosen.suggested_preset.empty()) {
+                                const auto presets = load_presets_for_module(
+                                    std::filesystem::path(so_dir).parent_path(), new_mod->type_id());
+                                const auto existing = new_mod->get_all_params();
+                                for (const auto& mp : presets) {
+                                    if (mp.label == chosen.suggested_preset ||
+                                        mp.label.find(chosen.suggested_preset) != std::string::npos) {
+                                        for (const auto& kv : mp.params) {
+                                            if (existing.find(kv.first) != existing.end()) {
+                                                new_mod->set_param(kv.first, kv.second);
+                                            }
+                                        }
+                                        break;
+                                    }
+                                }
+                            }
                             new_trk.set_sound_module(std::move(new_mod));
                         }
 
