@@ -2,6 +2,7 @@
 #include <array>
 #include <atomic>
 #include <cstdint>
+#include <cmath>
 #include <cstring>
 
 namespace synaps::track {
@@ -105,11 +106,7 @@ public:
     static float map_range(const AutomationBinding& b, float norm) noexcept {
         const float x = (norm < 0.0f) ? 0.0f : (norm > 1.0f ? 1.0f : norm);
         if (b.curve_mapping == 1 && b.min_val > 0.0f && b.max_val > b.min_val) {
-            float ratio = b.max_val / b.min_val;
-            float v = b.min_val;
-            for (int i = 0; i < 1; ++i) v = b.min_val * (1.0f - x) + b.max_val * x;
-            (void)ratio;
-            return v;
+            return b.min_val * std::pow(b.max_val / b.min_val, x);
         }
         return b.min_val + (b.max_val - b.min_val) * x;
     }

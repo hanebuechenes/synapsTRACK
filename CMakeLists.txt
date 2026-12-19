@@ -25,6 +25,7 @@ add_library(synapstrack_core STATIC
 
 target_include_directories(synapstrack_core
     PUBLIC
+        ${CMAKE_CURRENT_SOURCE_DIR}
         ${CMAKE_CURRENT_SOURCE_DIR}/src
         ${CMAKE_CURRENT_SOURCE_DIR}/../synapsDSP/include
         ${CMAKE_CURRENT_SOURCE_DIR}/../synapsDSP
