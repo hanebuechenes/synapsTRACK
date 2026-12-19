@@ -81,7 +81,7 @@ public:
     LockFreeRingBuffer<FeedbackEventMsg, 256> feedback_outbox;
 
     static float eval_lane(const AutomationLaneSnapshot& lane, double pos_bars) noexcept {
-        if (!lane.enabled || lane.keyframe_count == 0) return lane.binding.default_val;
+        if (!lane.enabled || lane.locked || lane.keyframe_count == 0) return lane.binding.default_val;
         const double wrapped = pos_bars - static_cast<double>(lane.bars) *
             static_cast<double>(static_cast<int>(pos_bars / (lane.bars > 0 ? lane.bars : 1)));
         const AutomationKeyframe* prev = &lane.keyframes[0];
