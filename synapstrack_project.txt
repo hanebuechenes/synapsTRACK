@@ -1,6 +1,6 @@
 # SynapsTrack Project State
 bpm=130
-master_gain=0.85
+master_gain=0.580645
 loops=5
 loop id=loop_deep_perc_64 name="Perc 4x16" len_beats=64 notes=86
 loop id=loop_deep_snare_64 name="Snare 4x16" len_beats=64 notes=32

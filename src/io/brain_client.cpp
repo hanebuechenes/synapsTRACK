@@ -505,6 +505,8 @@ BrainPlanResponse BrainClient::parse_response_json(const std::string& json_text,
                                         cur.parse_string(cand.suggested_preset);
                                     } else if (ck == "dsp_match_source") {
                                         cur.parse_string(cand.dsp_match_source);
+                                    } else if (ck == "bundle_id") {
+                                        cur.parse_string(cand.bundle_id);
                                     } else if (ck == "pattern" && cur.peek() == '{') {
                                         cur.consume('{');
                                         if (!cur.consume('}')) {

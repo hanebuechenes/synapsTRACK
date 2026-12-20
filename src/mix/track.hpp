@@ -33,6 +33,7 @@ public:
     const std::vector<EffectSlot>& effects() const { return effects_; }
 
     void set_loops(const std::unordered_map<std::string, MidiLoop>& loops);
+    void set_loop_region(bool enabled, double start_beat, double end_beat);
     void set_clips(const std::vector<TimelineClip>& clips);
     const std::vector<TimelineClip>& clips() const { return clips_; }
 

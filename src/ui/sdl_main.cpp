@@ -628,19 +628,32 @@ void sdl_audio_callback(void* userdata, Uint8* stream, int len_bytes) {
 
     const double bpm = (st->mixer->bpm() > 1.0) ? st->mixer->bpm() : 130.0;
     const double sr = (st->sample_rate > 1000.0) ? st->sample_rate : 48000.0;
-    const std::size_t loop_frames = static_cast<std::size_t>(
+    const double spb = (sr * 60.0) / bpm;
+    const std::size_t total_frames_loop = static_cast<std::size_t>(
         std::max<long long>(1LL, std::llround((st->total_beats * 60.0 / bpm) * sr)));
+    const bool use_region = st->loop_enabled && (st->loop_end_beat > st->loop_start_beat + 1e-6);
+    const std::size_t reg_start = use_region
+        ? static_cast<std::size_t>(std::max<long long>(0LL, std::llround(st->loop_start_beat * spb))) : 0;
+    const std::size_t reg_end = use_region
+        ? std::min(total_frames_loop, static_cast<std::size_t>(std::llround(st->loop_end_beat * spb))) : total_frames_loop;
+const std::size_t active_end = use_region ? ((reg_end > reg_start) ? reg_end : total_frames_loop) : total_frames_loop;
+      st->mixer->set_loop_region(st->loop_enabled, st->loop_start_beat, st->loop_end_beat);
 
-    int written_frames = 0;
-    while (written_frames < total_frames) {
-        if (st->sample_cursor >= loop_frames) {
-            st->sample_cursor = 0;
-            st->global_sample = 0;
-            st->playhead_beat = 0.0;
-            st->mixer->reset(0.0);
-        }
+      int written_frames = 0;
+      while (written_frames < total_frames) {
+          if (use_region && st->sample_cursor >= active_end) {
+              st->sample_cursor = reg_start;
+              st->global_sample = 0;
+              st->playhead_beat = st->loop_start_beat;
+              st->mixer->reset(st->loop_start_beat);
+          } else if (st->sample_cursor >= total_frames_loop) {
+              st->sample_cursor = 0;
+              st->global_sample = 0;
+              st->playhead_beat = 0.0;
+              st->mixer->reset(0.0);
+          }
 
-        const std::size_t rem_loop = loop_frames - st->sample_cursor;
+          const std::size_t rem_loop = active_end - st->sample_cursor;
         const int chunk_frames = static_cast<int>(std::min<std::size_t>({
             static_cast<std::size_t>(kBlockSize),
             static_cast<std::size_t>(total_frames - written_frames),
@@ -1355,9 +1368,13 @@ int main(int argc, char** argv) {
             audio_state.total_beats = total_beats;
             if (!audio_ready && audio_state.playing) {
                 audio_state.playhead_beat += (dt_sec * bpm_val) / 60.0;
+                mixer.set_loop_region(audio_state.loop_enabled, audio_state.loop_start_beat, audio_state.loop_end_beat);
                 if (audio_state.loop_enabled && audio_state.loop_end_beat > audio_state.loop_start_beat + 1e-6) {
                     if (audio_state.playhead_beat >= audio_state.loop_end_beat) {
+                        const double sr_d = (audio_state.sample_rate > 0) ? static_cast<double>(audio_state.sample_rate) : 48000.0;
+                        const double bpm_d = (bpm_val > 1.0) ? bpm_val : 130.0;
                         audio_state.playhead_beat = audio_state.loop_start_beat;
+                        audio_state.sample_cursor = static_cast<std::size_t>((audio_state.loop_start_beat * 60.0 / bpm_d) * sr_d);
                         mixer.reset(audio_state.playhead_beat);
                     }
                 } else if (audio_state.playhead_beat >= total_beats) {
@@ -1386,17 +1403,42 @@ int main(int argc, char** argv) {
             if (ImGui::Button(playing_snap ? "Pause" : "Play")) {
                 std::lock_guard<std::mutex> lock(audio_state.mtx);
                 audio_state.playing = !audio_state.playing;
-                status_msg = audio_state.playing ? "Transport: PLAY" : "Transport: PAUSE";
+                status_msg = audio_state.playing ? "Transport: PLAY" : "Transport: STOP";
             }
             ImGui::SameLine();
-            if (ImGui::Button("Stop / 0.0")) {
+            if (ImGui::Button("Stop")) {
                 std::lock_guard<std::mutex> lock(audio_state.mtx);
                 audio_state.playing = false;
-                audio_state.playhead_beat = 0.0;
-                audio_state.sample_cursor = 0;
+                if (ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left)) {
+                    audio_state.playhead_beat = 0.0;
+                    audio_state.sample_cursor = 0;
+                    audio_state.global_sample = 0;
+                    mixer.reset(0.0);
+                }
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("-1 Takt##bar_prev")) {
+                std::lock_guard<std::mutex> lock(audio_state.mtx);
+                const double cur_bar = std::floor(audio_state.playhead_beat / 4.0);
+                const double target = std::max(0.0, (cur_bar - 1.0) * 4.0);
+                const double sr_d = (audio_state.sample_rate > 0) ? static_cast<double>(audio_state.sample_rate) : 48000.0;
+                const double bpm_d = (bpm_val > 1.0) ? bpm_val : 130.0;
+                audio_state.playhead_beat = target;
+                audio_state.sample_cursor = static_cast<std::size_t>((target * 60.0 / bpm_d) * sr_d);
                 audio_state.global_sample = 0;
-                mixer.reset(0.0);
-                status_msg = "Playhead auf 0.0";
+                mixer.reset(target);
+            }
+            ImGui::SameLine();
+            if (ImGui::Button("+1 Takt##bar_next")) {
+                std::lock_guard<std::mutex> lock(audio_state.mtx);
+                const double cur_bar = std::floor(audio_state.playhead_beat / 4.0);
+                const double target = std::min(total_beats, (cur_bar + 1.0) * 4.0);
+                const double sr_d = (audio_state.sample_rate > 0) ? static_cast<double>(audio_state.sample_rate) : 48000.0;
+                const double bpm_d = (bpm_val > 1.0) ? bpm_val : 130.0;
+                audio_state.playhead_beat = target;
+                audio_state.sample_cursor = static_cast<std::size_t>((target * 60.0 / bpm_d) * sr_d);
+                audio_state.global_sample = 0;
+                mixer.reset(target);
             }
             ImGui::SameLine();
             ImGui::SameLine();
@@ -1447,19 +1489,6 @@ int main(int argc, char** argv) {
 
             ImGui::SliderFloat("Zoom (px/Beat)", &px_per_beat, 12.0f, 220.0f, "%.0f");
             ImGui::SameLine();
-            ImGui::Checkbox("Loop", &audio_state.loop_enabled);
-            ImGui::SameLine();
-            float lp_a = static_cast<float>(audio_state.loop_start_beat);
-            float lp_b = static_cast<float>(audio_state.loop_end_beat);
-            ImGui::SetNextItemWidth(85.0f);
-            if (ImGui::DragFloat("A", &lp_a, 0.25f, 0.0f, static_cast<float>(total_beats), "%.1f")) {
-                audio_state.loop_start_beat = std::max(0.0, static_cast<double>(lp_a));
-            }
-            ImGui::SameLine();
-            ImGui::SetNextItemWidth(85.0f);
-            if (ImGui::DragFloat("B", &lp_b, 0.25f, 0.0f, static_cast<float>(total_beats), "%.1f")) {
-                audio_state.loop_end_beat = std::max(audio_state.loop_start_beat + 0.25, static_cast<double>(lp_b));
-            }
                 ImGui::Checkbox("Folge Cursor bei Play", &follow_cursor_on_play);
             static const char* kSnapModes[] = {
                 "1/1 Beat",
@@ -1582,10 +1611,19 @@ int main(int argc, char** argv) {
             ImGuiWindowFlags_HorizontalScrollbar |
             (clip_manip_active ? ImGuiWindowFlags_NoMove : ImGuiWindowFlags_None);
         if (ImGui::Begin("Arrangement", nullptr, arr_flags)) {
-            if (follow_cursor_on_play && audio_state.playing) {
+            const bool zoom_wheel_active = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) &&
+                                         !ImGui::IsAnyItemActive() &&
+                                         std::fabs(ImGui::GetIO().MouseWheel) > 0.0f;
+            if (follow_cursor_on_play && audio_state.playing && !ImGui::IsMouseDragging(ImGuiMouseButton_Left) && !zoom_wheel_active) {
                 const double play_b = audio_state.playhead_beat;
-                const float target_x = static_cast<float>(play_b) * px_per_beat - ImGui::GetContentRegionAvail().x * 0.35f;
-                arr_scroll_x_request = std::max(0.0f, target_x);
+                const float avail_w = std::max(1.0f, ImGui::GetContentRegionAvail().x);
+                const float cur_sx = ImGui::GetScrollX();
+                const float lane_offset = (measured_lane_start_x > 1.0f) ? std::clamp(measured_lane_start_x - ImGui::GetWindowPos().x, 0.0f, avail_w * 0.5f) : 260.0f;
+                const float eff_w = std::max(120.0f, avail_w - lane_offset);
+                const float ph_x = static_cast<float>(play_b) * px_per_beat;
+                if (ph_x < cur_sx + eff_w * 0.10f || ph_x > cur_sx + eff_w * 0.78f) {
+                    arr_scroll_x_request = std::max(0.0f, ph_x - eff_w * 0.25f);
+                }
             }
             if (arr_scroll_x_request >= 0.0f) {
                 ImGui::SetScrollX(arr_scroll_x_request);
@@ -1634,9 +1672,41 @@ int main(int argc, char** argv) {
                 const float ruler_w = std::max(240.0f, static_cast<float>(total_beats) * px_per_beat);
                 ImGui::AlignTextToFramePadding();
                 ImGui::TextDisabled("Lineal");
+                ImGui::SameLine();
+                ImGui::Checkbox("Loop", &audio_state.loop_enabled);
+                ImGui::SameLine();
+                {
+                    float lp_a = static_cast<float>(audio_state.loop_start_beat);
+                    float lp_b = static_cast<float>(audio_state.loop_end_beat);
+                    ImGui::SetNextItemWidth(74.0f);
+                    if (ImGui::DragFloat("##loop_a", &lp_a, 0.25f, 0.0f, static_cast<float>(total_beats), "L %.1f")) {
+                        audio_state.loop_start_beat = std::max(0.0, static_cast<double>(lp_a));
+                        if (audio_state.loop_end_beat <= audio_state.loop_start_beat + 0.25) {
+                            audio_state.loop_end_beat = audio_state.loop_start_beat + 4.0;
+                        }
+                    }
+                    ImGui::SameLine();
+                    ImGui::SetNextItemWidth(74.0f);
+                    if (ImGui::DragFloat("##loop_b", &lp_b, 0.25f, 0.25f, static_cast<float>(total_beats), "R %.1f")) {
+                        audio_state.loop_end_beat = std::max(audio_state.loop_start_beat + 0.25, static_cast<double>(lp_b));
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("16b")) {
+                        const double base = std::floor(audio_state.playhead_beat / 4.0) * 4.0;
+                        audio_state.loop_start_beat = base;
+                        audio_state.loop_end_beat = base + 16.0;
+                        audio_state.loop_enabled = true;
+                    }
+                    ImGui::SameLine();
+                    if (ImGui::SmallButton("64b")) {
+                        audio_state.loop_start_beat = 0.0;
+                        audio_state.loop_end_beat = 64.0;
+                        audio_state.loop_enabled = true;
+                    }
+                }
                 ImGui::SameLine(0.0f, 12.0f);
                 const ImVec2 raw_r_pos = ImGui::GetCursorScreenPos();
-                const float ruler_x = (measured_lane_start_x > 1.0f) ? measured_lane_start_x : (raw_r_pos.x + 260.0f);
+                const float ruler_x = (measured_lane_start_x > 1.0f) ? (measured_lane_start_x - ImGui::GetScrollX()) : (raw_r_pos.x + 260.0f);
                 const ImVec2 r_min(ruler_x, raw_r_pos.y);
                 const ImVec2 r_max(r_min.x + ruler_w, r_min.y + ruler_h);
                 ImDrawList* rdl = ImGui::GetWindowDrawList();
@@ -1691,8 +1761,37 @@ int main(int argc, char** argv) {
                     std::lock_guard<std::mutex> lock(audio_state.mtx);
                     ph_now = audio_state.playhead_beat;
                 }
+                  // --- ARRANGEMENT_LOOP_RULER_OVERLAY ---
+                  {
+                      double lp_s = 0.0, lp_e = 0.0;
+                      bool lp_en = false;
+                      {
+                          std::lock_guard<std::mutex> lock(audio_state.mtx);
+                          lp_s = audio_state.loop_start_beat;
+                          lp_e = audio_state.loop_end_beat;
+                          lp_en = audio_state.loop_enabled;
+                      }
+                      if (lp_e > lp_s) {
+                          const float lx0 = std::clamp(r_min.x + static_cast<float>(lp_s) * px_per_beat, r_min.x, r_max.x);
+                          const float lx1 = std::clamp(r_min.x + static_cast<float>(lp_e) * px_per_beat, r_min.x, r_max.x);
+                          if (lx1 > lx0 + 0.5f) {
+                              const ImU32 fill = lp_en ? IM_COL32(30, 144, 255, 110) : IM_COL32(120, 135, 160, 55);
+                              const ImU32 edge = lp_en ? IM_COL32(80, 220, 255, 255) : IM_COL32(160, 175, 200, 160);
+                              const ImU32 cap  = lp_en ? IM_COL32(0, 240, 255, 255)  : IM_COL32(170, 185, 210, 180);
+                              rdl->PushClipRect(r_min, r_max, true);
+                              rdl->AddRectFilled(ImVec2(lx0, r_min.y), ImVec2(lx1, r_max.y), fill);
+                              rdl->AddRectFilled(ImVec2(lx0, r_min.y), ImVec2(lx1, r_min.y + 5.0f), cap);
+                              rdl->AddLine(ImVec2(lx0, r_min.y), ImVec2(lx0, r_max.y), edge, 3.0f);
+                              rdl->AddLine(ImVec2(lx1, r_min.y), ImVec2(lx1, r_max.y), edge, 3.0f);
+                              rdl->PopClipRect();
+                          }
+                      }
+                  }
                 const float ph_x = r_min.x + static_cast<float>(ph_now) * px_per_beat;
-                rdl->AddLine(ImVec2(ph_x, r_min.y), ImVec2(ph_x, r_max.y), IM_COL32(255, 190, 60, 255), 2.0f);
+                rdl->PushClipRect(r_min, r_max, true);
+                rdl->AddLine(ImVec2(ph_x, r_min.y), ImVec2(ph_x, r_max.y), IM_COL32(255, 190, 60, 255), 2.5f);
+                rdl->AddCircleFilled(ImVec2(ph_x, r_min.y + 4.0f), 4.0f, IM_COL32(255, 190, 60, 255));
+                rdl->PopClipRect();
 
                 const ImVec2 m_pos = ImGui::GetMousePos();
                 const bool in_ruler = ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByPopup) &&
@@ -2139,7 +2238,12 @@ int main(int argc, char** argv) {
                 ImGui::SetCursorScreenPos(ImVec2(lane_pos.x, lane_pos.y + lane_h));
                 ImGui::Dummy(ImVec2(lane_w, 0.0f));
 
-                const float ph_x = lane_pos.x + static_cast<float>(playhead_snap) * px_per_beat;
+                double ph_lane = playhead_snap;
+                {
+                    std::lock_guard<std::mutex> lock(audio_state.mtx);
+                    ph_lane = audio_state.playhead_beat;
+                }
+                const float ph_x = lane_pos.x + static_cast<float>(ph_lane) * px_per_beat;
                 dl->AddLine(ImVec2(ph_x, lane_pos.y),
                             ImVec2(ph_x, lane_pos.y + lane_h),
                             IM_COL32(245, 92, 92, 255),

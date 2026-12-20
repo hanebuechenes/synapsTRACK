@@ -60,6 +60,7 @@ struct BrainCandidate {
     std::string suggested_module;
     std::string suggested_preset;
     std::string dsp_match_source;
+    std::string bundle_id;
     MidiLoop loop;
     std::vector<AutomationLane> automation_lanes;
 };

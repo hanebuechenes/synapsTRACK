@@ -31,6 +31,7 @@ public:
     std::vector<std::unique_ptr<Track>>& tracks() { return tracks_; }
     const std::vector<std::unique_ptr<Track>>& tracks() const { return tracks_; }
 
+    void set_loop_region(bool enabled, double start_beat, double end_beat);
     void reset(double start_beat = 0.0);
 
     // Rendert einen kompletten Block aller Spuren in out_interleaved (Größe: num_frames * num_channels)

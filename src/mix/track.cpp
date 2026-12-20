@@ -152,3 +152,7 @@ void Track::render_block(std::size_t start_sample,
         }
     }
 }
+
+void Track::set_loop_region(bool enabled, double start_beat, double end_beat) {
+    sequencer_.set_loop_region(enabled, start_beat, end_beat);
+}

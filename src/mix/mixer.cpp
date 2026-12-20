@@ -110,3 +110,9 @@ std::vector<float> Mixer::render_beats(double total_beats, std::size_t* out_tota
 
     return rendered;
 }
+
+void Mixer::set_loop_region(bool enabled, double start_beat, double end_beat) {
+    for (auto& trk : tracks_) {
+        if (trk) trk->set_loop_region(enabled, start_beat, end_beat);
+    }
+}
