@@ -14,3 +14,9 @@ test_wave123.strk
 *.pre_clean*
 *.rulerov*
 third_party/
+
+*.bak*
+*.arrloop*
+*.pre_clean*
+*.rulerov*
+third_party/
