@@ -8,3 +8,9 @@ config/
 data/
 telemetry/
 test_wave123.strk
+
+*.bak*
+*.arrloop*
+*.pre_clean*
+*.rulerov*
+third_party/
